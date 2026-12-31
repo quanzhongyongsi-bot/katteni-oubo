@@ -1,6 +1,6 @@
 // カッテニ・オウボ Service Worker
 // 方針: ネットワーク優先（オンラインでは常に最新を取得、キャッシュはオフライン予備のみ）
-const CACHE_NAME = 'katteni-v3';
+const CACHE_NAME = 'katteni-v4';
 const CACHE_PREFIX = 'katteni-';
 const CORE_ASSETS = [
   './',
