@@ -118,6 +118,15 @@
   .mark-icon { display: inline-flex; vertical-align: middle; margin: 0 3px; }
   .feature-list li, .manual-list li { margin: 7px 0; font-size: 14px; }
   .win-banner { text-align: center; font-size: 19px; font-weight: bold; color: #e65100; margin: 8px 0; }
+  .ready-badge { display: inline-block; background: #e8f5e9; color: #2e7d32; border: 1.5px solid #a5d6a7; border-radius: 999px; font-size: 12px; font-weight: bold; padding: 2px 10px; margin: 4px 0; }
+  .field-row { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; border-bottom: 1px dashed #ffe3c2; }
+  .field-row:last-child { border-bottom: none; }
+  .field-row .f-label { flex: 0 0 92px; font-size: 12px; font-weight: bold; color: #9b8468; padding-top: 3px; }
+  .field-row .f-value { flex: 1; font-size: 14px; word-break: break-all; white-space: pre-wrap; }
+  .copy-btn { border: 2px solid #ffd9ae; background: #fff7ea; color: #b06a1e; border-radius: 999px; font-family: inherit; font-size: 12px; font-weight: bold; padding: 5px 10px; cursor: pointer; flex: 0 0 auto; }
+  .copy-btn:active { transform: scale(.96); }
+  .open-btn { display: block; text-align: center; text-decoration: none; margin-top: 12px; padding: 13px; font-size: 15px; }
+  .done-btn { width: 100%; margin-top: 12px; padding: 13px; font-size: 15px; background: #388e3c; }
   .footer-note { text-align: center; color: #b89b78; font-size: 12px; margin-top: 28px; }
 </style>
 </head>
@@ -207,9 +216,9 @@ function introHtml() {
     + '</ul></div>'
     + '<div class="card"><h3>手動でやるポイント</h3>'
     + '<ul class="manual-list">'
-    + '<li>「手動で応募」のページにある懸賞は、ご自身で応募ページを開いて応募してください。入力に使う自分の情報は、そのページに一緒に表示されます</li>'
-    + '<li>応募が終わったら「応募済みにする」ボタンを押してください。記録に残ります</li>'
-    + '<li>結果が分かったら「応募の記録」から、当選かハズレかを教えてください。ハズレは一覧から消えます</li>'
+    + '<li>「手動で応募」の分は、応募に必要な入力内容を全部そろえてお渡しします。応募ページを開いて、各項目の「コピー」ボタンで内容を貼り付け、最後の送信ボタンを押すだけです（他のサイトの入力欄へ自動で書き込むことはできないため、貼り付けと送信だけお願いしています）</li>'
+    + '<li>送信が終わったら、アプリに戻って「応募が終わりました」を押してください。「応募の記録」へ結果待ちとして自動で移ります</li>'
+    + '<li>結果が分かったら「応募の記録」から、当選かハズレかを教えてください。当選は「当選のお知らせ」に届き、ハズレは一覧から消えます</li>'
     + '</ul></div>';
 }
 
@@ -299,6 +308,7 @@ function campaignCard(c, opts) {
   opts = opts || {};
   var html = '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>';
   if (c.organizer) html += '<div class="meta">主催：' + esc(c.organizer) + '</div>';
+  if (opts.waiting) html += '<div class="meta">📮 結果待ち</div>';
   html += deadlineInfo(c);
   if (c.image) html += '<img class="prize-img" src="' + esc(c.image) + '" alt="">';
   if (c.detail) html += '<p class="detail">' + esc(c.detail) + '</p>';
@@ -329,8 +339,25 @@ function campaignFormHtml(c) {
     + '<option value="manual"' + (c.kind === 'manual' ? ' selected' : '') + '>手動で応募する</option>'
     + '</select>'
     + '<label>応募コメントの下書き（手動応募用）</label><textarea name="comment" placeholder="応募のときに使う感想・コメントの下書き">' + val('comment') + '</textarea>'
+    + '<label>運営側で用意した入力文（手動応募用）</label><textarea name="preparedText" placeholder="1行に1項目、「項目名：内容」の形で書いてください。例）好きな色：青">' + esc(preparedToText(c)) + '</textarea>'
+    + '<p class="form-note">※ 手動応募の詳細画面で、コピーボタンつきの入力内容として表示されます。</p>'
     + '<button class="btn big-submit" type="submit">' + (c.id ? '保存する' : '追加する') + '</button>'
     + '</form>';
+}
+function preparedToText(c) {
+  if (!c || !Array.isArray(c.preparedInputs)) return '';
+  return c.preparedInputs.map(function (it) { return (it.label || '') + '：' + (it.value || ''); }).join('\n');
+}
+function parsePrepared(text) {
+  var out = [];
+  String(text || '').split(/\n/).forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+    var m = line.match(/^(.*?)[：:]\s*(.*)$/);
+    if (m && m[1].trim()) out.push({ label: m[1].trim(), value: m[2].trim() });
+    else out.push({ label: '入力文', value: line });
+  });
+  return out;
 }
 function bindCampaignForm(backView) {
   var f = document.getElementById('campaignForm');
@@ -343,6 +370,7 @@ function bindCampaignForm(backView) {
     ['prize', 'organizer', 'deadline', 'url', 'image', 'detail', 'kind', 'comment'].forEach(function (k) {
       data[k] = String(fd.get(k) || '').trim();
     });
+    data.preparedInputs = parsePrepared(String(fd.get('preparedText') || ''));
     if (!data.prize) { alert('賞品名は必須です'); return; }
     if (id) {
       state.campaigns.forEach(function (c) { if (c.id === id) { Object.assign(c, data); } });
@@ -377,26 +405,111 @@ function viewEdit() {
 }
 
 /* ================= 手動で応募 ================= */
+var manualDetailId = null;
+function openManualDetail(id) { manualDetailId = id; go('manualDetail'); }
+
 function viewManual() {
-  var p = state.profile || {};
   var list = state.campaigns.filter(function (c) { return c.kind === 'manual' && c.status === 'todo'; });
   var html = pageHead('手動で応募')
-    + guide('think', 'このページの懸賞は、あなた自身で応募するものだよ。応募ページを開いて、下に表示される自分の情報を見ながら入力してね。終わったら「応募済みにする」を押してね。');
-  html += '<div class="card"><h3>入力に使う自分の情報</h3><dl class="profile-dl">'
-    + '<dt>お名前</dt><dd>' + esc(p.name || '') + (p.furigana ? '（' + esc(p.furigana) + '）' : '') + '</dd>'
-    + '<dt>メールアドレス</dt><dd>' + esc(p.email || '') + '</dd>'
-    + '<dt>電話番号</dt><dd>' + esc(p.phone || '') + '</dd>'
-    + '<dt>郵便番号</dt><dd>' + esc(p.postal || '') + '</dd>'
-    + '<dt>住所</dt><dd>' + esc(p.address || '') + '</dd>'
-    + '<dt>生年月日</dt><dd>' + esc(p.birth || '') + '</dd>'
-    + '</dl></div>';
+    + guide('cheer', 'このページの懸賞は、入力する内容を全部そろえておいたよ。懸賞を選ぶと、コピーボタンつきで内容が並ぶから、応募ページに貼り付けて、最後の送信ボタンを押すだけだよ。');
   if (!list.length) html += '<div class="empty">手動で応募する懸賞は、今はありません。</div>';
   list.forEach(function (c) {
-    var card = campaignCard(c, { apply: true });
-    if (c.comment) card = card.replace('</div></div>', '<p class="detail">コメント下書き：' + esc(c.comment) + '</p></div></div>');
-    html += card;
+    html += '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>'
+      + (c.organizer ? '<div class="meta">主催：' + esc(c.organizer) + '</div>' : '')
+      + deadlineInfo(c)
+      + '<div><span class="ready-badge">✅ 応募の準備ができています</span></div>'
+      + '<div class="btn-row"><button class="btn blue" onclick="openManualDetail(\'' + c.id + '\')">応募の準備を見る</button></div>'
+      + '</div>';
   });
   return html;
+}
+
+function manualItemsFor(c) {
+  var p = state.profile || {};
+  var items = [];
+  function add(label, value) { if (value) items.push({ label: label, value: value }); }
+  add('お名前', p.name);
+  add('ふりがな', p.furigana);
+  add('メールアドレス', p.email);
+  add('電話番号', p.phone);
+  add('郵便番号', p.postal);
+  add('住所', p.address);
+  add('生年月日', p.birth);
+  add('性別', p.gender);
+  if (c.comment) items.push({ label: 'コメント案', value: c.comment });
+  if (Array.isArray(c.preparedInputs)) {
+    c.preparedInputs.forEach(function (it) {
+      if (it && (it.label || it.value)) items.push({ label: it.label || '入力文', value: it.value || '' });
+    });
+  }
+  return items;
+}
+
+var manualItems = [];
+function viewManualDetail() {
+  var c = state.campaigns.filter(function (x) { return x.id === manualDetailId; })[0];
+  if (!c) return pageHead('手動で応募') + '<div class="empty">対象の懸賞が見つかりませんでした。</div>';
+  manualItems = manualItemsFor(c);
+  var html = pageHead('手動で応募')
+    + guide('cheer', '準備はバッチリだよ！進め方は4つだけ。①「応募ページを開く」を押す ②内容をコピーして貼り付ける ③応募ページの送信ボタンを押す ④この画面に戻って「応募が終わりました」を押す。あとは結果待ちで、当選・ハズレの管理は自動だよ。');
+  html += '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>'
+    + (c.organizer ? '<div class="meta">主催：' + esc(c.organizer) + '</div>' : '')
+    + deadlineInfo(c)
+    + '<div><span class="ready-badge">✅ 応募の準備ができています</span></div>'
+    + (c.image ? '<img class="prize-img" src="' + esc(c.image) + '" alt="">' : '')
+    + (c.detail ? '<p class="detail">' + esc(c.detail) + '</p>' : '')
+    + '</div>';
+  html += '<div class="card"><h3>入力する内容（全部そろっています）</h3>'
+    + '<p class="muted">応募ページの入力欄へ自動で書き込むことはできないので、各項目の「コピー」を押して、そのまま貼り付けてください。</p>';
+  if (!manualItems.length) html += '<p class="muted">表示できる入力内容がありません。</p>';
+  manualItems.forEach(function (it, i) {
+    html += '<div class="field-row"><div class="f-label">' + esc(it.label) + '</div>'
+      + '<div class="f-value">' + esc(it.value) + '</div>'
+      + '<button type="button" class="copy-btn" data-copy="' + i + '">コピー</button></div>';
+  });
+  html += '</div>';
+  if (c.url) html += '<a class="btn open-btn" href="' + esc(c.url) + '" target="_blank" rel="noopener">応募ページを開く</a>';
+  else html += '<p class="muted">応募ページのURLが登録されていません。</p>';
+  html += '<button class="btn done-btn" onclick="finishManualApply(\'' + c.id + '\')">応募が終わりました</button>'
+    + '<p class="muted">応募ページで送信ボタンを押し終わったら、このボタンを押してください。「応募の記録」へ結果待ちとして自動で移ります。</p>';
+  return html;
+}
+function bindManualDetail() {
+  var btns = document.querySelectorAll('[data-copy]');
+  Array.prototype.forEach.call(btns, function (btn) {
+    btn.addEventListener('click', function () {
+      var it = manualItems[Number(btn.getAttribute('data-copy'))];
+      if (it) copyText(it.value, btn);
+    });
+  });
+}
+function copyText(text, btn) {
+  function done() {
+    if (!btn) return;
+    var orig = btn.textContent;
+    btn.textContent = 'コピーしました';
+    setTimeout(function () { btn.textContent = orig; }, 1600);
+  }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    done();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else { fallback(); }
+}
+function finishManualApply(id) {
+  state.campaigns.forEach(function (c) {
+    if (c.id === id) { c.status = 'applied'; c.appliedAt = new Date().toISOString(); }
+  });
+  saveState(); go('records');
 }
 
 /* ================= 当選のお知らせ ================= */
@@ -421,13 +534,13 @@ function viewWins() {
 function viewRecords() {
   var list = state.campaigns.filter(function (c) { return c.status === 'applied' || c.status === 'won'; });
   var html = pageHead('応募の記録')
-    + guide('smile', '応募が終わった懸賞の記録だよ。結果が分かったら「当選した」か「ハズレた」を押してね。ハズレたものは、この一覧から消えるよ。');
+    + guide('smile', '応募が終わった懸賞の記録だよ。いまは「結果待ち」。結果が分かったら「当選した」か「ハズレた」を押してね。当選は「当選のお知らせ」に届いて、ハズレたものは、この一覧から消えるよ。');
   if (!list.length) html += '<div class="empty">まだ応募の記録がありません。</div>';
   list.forEach(function (c) {
     if (c.status === 'won') {
       html += '<div class="camp"><div class="prize">🏆 ' + esc(c.prize || '') + '</div><div class="meta">当選</div></div>';
     } else {
-      html += campaignCard(c, { result: true });
+      html += campaignCard(c, { result: true, waiting: true });
     }
   });
   return html;
@@ -440,7 +553,7 @@ function viewGuide() {
     + introHtml()
     + '<div class="card"><h3>画面の説明</h3><ul class="feature-list">'
     + '<li><strong>懸賞リスト</strong>：今ねらえる懸賞の一覧。新しい懸賞の追加もここから</li>'
-    + '<li><strong>手動で応募</strong>：自分で応募する懸賞と、入力に使う自分の情報</li>'
+    + '<li><strong>手動で応募</strong>：自分で応募する懸賞。入力内容が全部そろっていて、コピーして貼り付け、応募ページの送信ボタンを押すだけです。押し終わったら「応募が終わりました」を押すと、結果待ちに移ります</li>'
     + '<li><strong>当選のお知らせ</strong>：当選した商品が、画像・詳細・リンクつきで届きます</li>'
     + '<li><strong>応募の記録</strong>：応募済みの懸賞。結果（当選・ハズレ）の記録もここから</li>'
     + '<li><strong>個人情報</strong>：登録した自分の情報の確認と直し</li>'
@@ -506,6 +619,7 @@ function render() {
   switch (currentView) {
     case 'list': html = viewList(); break;
     case 'manual': html = viewManual(); break;
+    case 'manualDetail': html = viewManualDetail(); break;
     case 'wins': html = viewWins(); break;
     case 'records': html = viewRecords(); break;
     case 'guide': html = viewGuide(); break;
@@ -515,6 +629,7 @@ function render() {
     default: html = viewHome(); break;
   }
   app.innerHTML = html;
+  if (currentView === 'manualDetail') bindManualDetail();
   if (currentView === 'list') bindCampaignForm('list');
   if (currentView === 'edit') bindCampaignForm('list');
   if (currentView === 'profile') bindProfileForm(false);
