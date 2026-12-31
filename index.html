@@ -108,6 +108,15 @@
   .sum-row:last-child { border-bottom: none; }
   .sum-label { flex: 0 0 7.5em; color: #9b8468; font-size: 13px; padding-top: 2px; }
   .sum-val { flex: 1; word-break: break-all; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 4px; }
+  .toggle-row .toggle-label { font-weight: bold; }
+  .toggle-row .toggle-state { font-size: 13px; color: #9b8468; }
+  .switch { position: relative; display: inline-block; width: 62px; height: 36px; flex: 0 0 auto; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; border-radius: 999px; background: #d8cfc2; transition: background 0.2s; }
+  .slider::before { content: ''; position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #fff; top: 4px; left: 4px; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .switch input:checked + .slider { background: #43a047; }
+  .switch input:checked + .slider::before { left: 30px; }
   .big-submit { width: 100%; margin-top: 18px; padding: 14px; font-size: 16px; }
 
   .profile-dl { margin: 0; }
@@ -165,6 +174,11 @@ function toggleAutoOnly() {
   state.settings.autoOnly = !state.settings.autoOnly;
   saveState();
   render();
+}
+function manualSwitchHtml() {
+  var on = !isAutoOnly();
+  return '<div class="toggle-row"><span class="toggle-label">手動応募<br><span class="toggle-state">' + (on ? 'ON：手動の懸賞も受け取ります' : 'OFF：自動のみ（手動の懸賞は届きません）') + '</span></span>'
+    + '<label class="switch"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleAutoOnly()"><span class="slider"></span></label></div>';
 }
 function saveState() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
@@ -245,7 +259,7 @@ function introHtml() {
     + '<ul class="manual-list">'
     + '<li>応募できる懸賞のうち、約9割は自動で応募されます。残りの約1割は、会員登録や認証が必要なため、手動での応募をお願いしています。この割合は、これまでの実績をもとにした目安です</li>'
     + '<li>手動が面倒な方は、自動のみに切り替えることもできます。その場合、手動の懸賞は届きません</li>'
-    + '<li>切り替えは「個人情報」のページから、いつでも何度でも変えられます</li>'
+    + '<li>切り替えは「手動で応募」と「個人情報」のページにあるスイッチで、いつでも何度でも変えられます</li>'
     + '</ul></div>';
 }
 
@@ -258,8 +272,7 @@ function settingsCardHtml() {
       : 'いまは「手動も受け取る」設定だよ。応募できる懸賞のうち約9割は自動で応募されて、残りの約1割は手動での応募をお願いしているよ。手動が面倒なら、自動のみにも切り替えられるよ。')
     + '<p>いまの設定：<strong>' + (on ? '自動のみ（手動の懸賞は届きません）' : '手動も受け取る') + '</strong></p>'
     + '<p class="muted">切り替えは、いつでも何度でも変えられます。</p>'
-    + '<div class="btn-row"><button class="btn ' + (on ? 'blue' : 'sub') + '" onclick="toggleAutoOnly()">'
-    + (on ? '手動も受け取る' : '自動のみに切り替える') + '</button></div></div>';
+    + manualSwitchHtml() + '</div>';
 }
 
 /* ================= 初回登録フォーム ================= */
@@ -492,14 +505,15 @@ function openManualDetail(id) { manualDetailId = id; go('manualDetail'); }
 function viewManual() {
   if (isAutoOnly()) {
     return pageHead('手動で応募')
-      + guide('think', 'いまは自動のみの設定だよ。手動の懸賞は届かないよ。気が変わったら、下のボタンでいつでも「手動も受け取る」に戻せるよ。「個人情報」のページからも切り替えられるよ。')
-      + '<div class="card"><h3>いまは自動のみの設定です</h3>'
-      + '<p>手動の懸賞は届きません。自動で応募される懸賞だけが対象になっています。</p>'
-      + '<div class="btn-row"><button class="btn blue" onclick="toggleAutoOnly()">手動も受け取る</button></div></div>';
+      + guide('think', 'いまは自動のみの設定だよ。手動の懸賞は届かないよ。気が変わったら、下のスイッチでいつでも手動応募をONに戻せるよ。「個人情報」のページからも切り替えられるよ。')
+      + '<div class="card"><h3>手動応募の設定</h3>'
+      + '<p>いまは手動応募がOFF（自動のみ）です。手動の懸賞は届きません。自動で応募される懸賞だけが対象になっています。</p>'
+      + manualSwitchHtml() + '</div>';
   }
   var list = state.campaigns.filter(function (c) { return c.kind === 'manual' && c.status === 'todo'; });
   var html = pageHead('手動で応募')
-    + guide('cheer', 'このページの懸賞は、入力する内容を全部そろえておいたよ。懸賞を選ぶと、コピーボタンつきで内容が並ぶから、応募ページに貼り付けて、最後の送信ボタンを押すだけだよ。');
+    + guide('cheer', 'このページの懸賞は、入力する内容を全部そろえておいたよ。懸賞を選ぶと、コピーボタンつきで内容が並ぶから、応募ページに貼り付けて、最後の送信ボタンを押すだけだよ。手動応募のオン・オフは、このページの上のスイッチでも切り替えられるよ。')
+    + '<div class="card"><h3>手動応募の設定</h3>' + manualSwitchHtml() + '</div>';
   if (!list.length) html += '<div class="empty">手動で応募する懸賞は、今はありません。</div>';
   list.forEach(function (c) {
     html += '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>'
