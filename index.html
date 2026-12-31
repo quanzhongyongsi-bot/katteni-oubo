@@ -60,6 +60,7 @@
   .c-manual { background: linear-gradient(160deg, #4fc3f7, #1e88e5); }
   .c-win { background: linear-gradient(160deg, #ffd54f, #f9a825); }
   .c-record { background: linear-gradient(160deg, #81c784, #388e3c); }
+  .c-confirm { background: linear-gradient(160deg, #7986cb, #3949ab); }
   .c-guide { background: linear-gradient(160deg, #ba68c8, #7b1fa2); }
   .c-profile { background: linear-gradient(160deg, #f06292, #c2185b); }
   .c-install { background: linear-gradient(160deg, #4db6ac, #00796b); }
@@ -356,6 +357,7 @@ function viewHome() {
     ['manual', 'c-manual', '✋', '手動で応募', todoCount],
     ['wins', 'c-win', '🏆', '当選のお知らせ', winCount],
     ['records', 'c-record', '📒', '応募の記録', 0],
+    ['confirm', 'c-confirm', '🔎', '応募の確認', 0],
     ['guide', 'c-guide', '📖', '使い方・案内', 0],
     ['profile', 'c-profile', '👤', '個人情報', 0],
     ['install', 'c-install', '📱', 'ホーム画面に追加', 0]
@@ -632,6 +634,33 @@ function viewRecords() {
   return html;
 }
 
+/* ================= 応募の確認 ================= */
+function viewConfirmApplications() {
+  var list = state.campaigns.filter(function (c) { return c.status === 'applied' || c.status === 'won'; });
+  var html = pageHead('応募の確認')
+    + guide('smile', '応募した内容を確認するページだよ。どの懸賞に、いつ、どんな内容で応募したかが見られるよ。');
+  if (!list.length) html += '<div class="empty">まだ応募した懸賞がありません。</div>';
+  list.forEach(function (c) {
+    html += '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>';
+    if (c.organizer) html += '<div class="meta">主催：' + esc(c.organizer) + '</div>';
+    html += '<div class="meta">' + (c.status === 'won' ? '🏆 当選' : '📮 結果待ち') + '</div>';
+    if (c.appliedAt) html += '<div class="meta">応募日：' + fmtDate(c.appliedAt) + '</div>';
+    html += deadlineInfo(c);
+    if (c.detail) html += '<p class="detail">' + esc(c.detail) + '</p>';
+    if (Array.isArray(c.preparedInputs) && c.preparedInputs.length) {
+      html += '<div class="meta" style="margin-top:8px;">応募に使った入力内容</div>';
+      c.preparedInputs.forEach(function (it) {
+        html += '<div class="sum-row"><span class="sum-label">' + esc(it.label || '') + '</span><span class="sum-val">' + esc(it.value || '') + '</span></div>';
+      });
+    }
+    if (c.url) html += '<p><a class="prize-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">応募・商品ページを開く</a></p>';
+    html += '</div>';
+  });
+  html += '<div class="card"><h3>応募に使っている登録情報</h3>' + profileSummaryHtml(state.profile)
+    + '<p class="muted">応募には、この登録情報を使います。直したいときは「個人情報」のページで変更できます。</p></div>';
+  return html;
+}
+
 /* ================= 使い方・案内 ================= */
 function viewGuide() {
   var html = pageHead('使い方・案内')
@@ -642,6 +671,7 @@ function viewGuide() {
     + '<li><strong>手動で応募</strong>：自分で応募する懸賞。入力内容が全部そろっていて、コピーして貼り付け、応募ページの送信ボタンを押すだけです。押し終わったら「応募が終わりました」を押すと、結果待ちに移ります</li>'
     + '<li><strong>当選のお知らせ</strong>：当選した商品が、画像・詳細・リンクつきで届きます</li>'
     + '<li><strong>応募の記録</strong>：応募済みの懸賞。結果（当選・ハズレ）の記録もここから</li>'
+    + '<li><strong>応募の確認</strong>：応募した懸賞の内容（応募日・締切・応募に使った入力内容）と、応募に使っている登録情報を確認できます</li>'
     + '<li><strong>個人情報</strong>：登録した自分の情報の確認と直し。手動応募を受け取るか、自動のみにするかの切り替えもここからできます</li>'
     + '<li><strong>ホーム画面に追加</strong>：このアプリをスマホのホーム画面に置く手順</li>'
     + '</ul></div>'
@@ -714,6 +744,7 @@ function render() {
     case 'manualDetail': html = viewManualDetail(); break;
     case 'wins': html = viewWins(); break;
     case 'records': html = viewRecords(); break;
+    case 'confirm': html = viewConfirmApplications(); break;
     case 'guide': html = viewGuide(); break;
     case 'profile': html = viewProfile(); break;
     case 'install': html = viewInstall(); break;
