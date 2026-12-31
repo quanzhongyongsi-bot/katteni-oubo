@@ -209,6 +209,12 @@ function guide(expr, text) {
 var app = document.getElementById('app');
 var currentView = 'home';
 function go(view) { currentView = view; render(); window.scrollTo(0, 0); }
+function fmtDate(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
 
 function header() {
   return '<img class="hero-img" src="assets/gacha-icon.webp" alt="カッテニ・オウボ">'
@@ -381,6 +387,7 @@ function campaignCard(c, opts) {
   var html = '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>';
   if (c.organizer) html += '<div class="meta">主催：' + esc(c.organizer) + '</div>';
   if (opts.waiting) html += '<div class="meta">📮 結果待ち</div>';
+  if (opts.waiting && c.appliedAt) html += '<div class="meta">応募日：' + fmtDate(c.appliedAt) + '</div>';
   html += deadlineInfo(c);
   if (c.image) html += '<img class="prize-img" src="' + esc(c.image) + '" alt="">';
   if (c.detail) html += '<p class="detail">' + esc(c.detail) + '</p>';
@@ -613,7 +620,7 @@ function viewWins() {
 function viewRecords() {
   var list = state.campaigns.filter(function (c) { return c.status === 'applied' || c.status === 'won'; });
   var html = pageHead('応募の記録')
-    + guide('smile', '応募が終わった懸賞の記録だよ。いまは「結果待ち」。結果が分かったら「当選した」か「ハズレた」を押してね。当選は「当選のお知らせ」に届いて、ハズレたものは、この一覧から消えるよ。');
+    + guide('smile', '応募した懸賞の確認ページだよ。何に応募したか、応募した日、締切がここで確認できるよ。いまは「結果待ち」。結果が分かったら「当選した」か「ハズレた」を押してね。当選は「当選のお知らせ」に届いて、ハズレたものは、この一覧から消えるよ。');
   if (!list.length) html += '<div class="empty">まだ応募の記録がありません。</div>';
   list.forEach(function (c) {
     if (c.status === 'won') {
