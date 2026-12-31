@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カッテニ・オウボ</title>
+<meta name="description" content="懸賞の応募を記録・管理するアプリ。応募の記録、当選のお知らせ、手動応募のサポートをします。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff8a3d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="カッテニ・オウボ">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: #fff7ea;
+    color: #3a2e22;
+    line-height: 1.6;
+  }
+  #app { max-width: 560px; margin: 0 auto; padding: 16px 14px 48px; }
+  h1.app-title { font-size: 22px; text-align: center; margin: 6px 0 2px; letter-spacing: .04em; }
+  .app-sub { text-align: center; color: #a0764a; font-size: 13px; margin: 0 0 10px; }
+  .hero-img { display: block; width: 168px; height: 168px; object-fit: cover; border-radius: 28px; margin: 8px auto 4px; box-shadow: 0 4px 14px rgba(200,120,40,.25); }
+
+  /* 案内キャラの吹き出し */
+  .guide { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; }
+  .guide .chara { flex: 0 0 64px; width: 64px; height: 64px; }
+  .guide .bubble {
+    position: relative; flex: 1; background: #fff; border: 2px solid #ffd9ae;
+    border-radius: 14px; padding: 10px 12px; font-size: 14px;
+  }
+  .guide .bubble::before {
+    content: ""; position: absolute; left: -10px; top: 22px;
+    border: 5px solid transparent; border-right: 7px solid #ffd9ae;
+  }
+  .guide .bubble .name { font-weight: bold; color: #ff8a3d; font-size: 12px; display: block; margin-bottom: 2px; }
+
+  /* ホームのアイコン */
+  .icon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .icon-btn {
+    border: none; cursor: pointer; border-radius: 22px; padding: 16px 6px 12px;
+    color: #fff; font-family: inherit; font-size: 14px; font-weight: bold;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    box-shadow: 0 4px 10px rgba(120,70,20,.18); position: relative; min-height: 104px; justify-content: center;
+  }
+  .icon-btn:active { transform: scale(.97); }
+  .icon-btn .emoji { font-size: 34px; line-height: 1; }
+  .icon-btn .badge {
+    position: absolute; top: 8px; right: 8px; background: #e53935; color: #fff;
+    border-radius: 999px; min-width: 22px; height: 22px; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; padding: 0 5px;
+    border: 2px solid #fff;
+  }
+  .c-list { background: linear-gradient(160deg, #ff9a3d, #ff7a1a); }
+  .c-manual { background: linear-gradient(160deg, #4fc3f7, #1e88e5); }
+  .c-win { background: linear-gradient(160deg, #ffd54f, #f9a825); }
+  .c-record { background: linear-gradient(160deg, #81c784, #388e3c); }
+  .c-guide { background: linear-gradient(160deg, #ba68c8, #7b1fa2); }
+  .c-profile { background: linear-gradient(160deg, #f06292, #c2185b); }
+  .c-install { background: linear-gradient(160deg, #4db6ac, #00796b); }
+
+  /* ページ共通 */
+  .page-head { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; }
+  .back-btn {
+    border: 2px solid #ffd9ae; background: #fff; color: #b06a1e; border-radius: 999px;
+    font-family: inherit; font-size: 14px; font-weight: bold; padding: 6px 14px; cursor: pointer;
+  }
+  .page-head h2 { font-size: 19px; margin: 0; }
+  .card { background: #fff; border: 2px solid #ffe3c2; border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 6px 0; font-size: 14px; }
+  .muted { color: #9b8468; font-size: 13px; }
+  .empty { text-align: center; color: #9b8468; padding: 26px 10px; font-size: 14px; }
+
+  .camp { border: 2px solid #ffe3c2; background: #fff; border-radius: 16px; padding: 12px; margin: 10px 0; }
+  .camp .prize { font-weight: bold; font-size: 16px; }
+  .camp .meta { font-size: 13px; color: #8a6d4d; margin: 2px 0; }
+  .camp img.prize-img { width: 100%; max-height: 190px; object-fit: cover; border-radius: 12px; margin: 8px 0; }
+  .camp .detail { font-size: 14px; white-space: pre-wrap; }
+  .deadline-soon { color: #d84315; font-weight: bold; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn {
+    border: none; cursor: pointer; font-family: inherit; font-weight: bold; font-size: 14px;
+    border-radius: 999px; padding: 9px 16px; color: #fff; background: #ff8a3d;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.sub { background: #fff; color: #b06a1e; border: 2px solid #ffd9ae; }
+  .btn.win { background: #f9a825; }
+  .btn.lose { background: #b0a090; }
+  .btn.blue { background: #1e88e5; }
+  a.prize-link { color: #1e88e5; font-weight: bold; word-break: break-all; }
+
+  form label { display: block; font-size: 13px; font-weight: bold; color: #8a6d4d; margin: 12px 0 4px; }
+  form input, form textarea, form select {
+    width: 100%; font-family: inherit; font-size: 16px; padding: 10px 12px;
+    border: 2px solid #ffd9ae; border-radius: 12px; background: #fffdf9; color: #3a2e22;
+  }
+  form textarea { min-height: 74px; resize: vertical; }
+  .form-note { font-size: 12px; color: #9b8468; }
+  .big-submit { width: 100%; margin-top: 18px; padding: 14px; font-size: 16px; }
+
+  .profile-dl { margin: 0; }
+  .profile-dl dt { font-size: 12px; color: #9b8468; font-weight: bold; margin-top: 10px; }
+  .profile-dl dd { margin: 1px 0 0; font-size: 15px; word-break: break-all; }
+
+  .steps { counter-reset: step; padding-left: 0; list-style: none; }
+  .steps li { margin: 12px 0; padding-left: 40px; position: relative; font-size: 14px; }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: #ff8a3d; color: #fff; font-weight: bold; text-align: center; line-height: 28px; font-size: 15px;
+  }
+  .mark-icon { display: inline-flex; vertical-align: middle; margin: 0 3px; }
+  .feature-list li, .manual-list li { margin: 7px 0; font-size: 14px; }
+  .win-banner { text-align: center; font-size: 19px; font-weight: bold; color: #e65100; margin: 8px 0; }
+  .footer-note { text-align: center; color: #b89b78; font-size: 12px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ================= データ管理（localStorage） ================= */
+var LS_KEY = 'katteniOuboV1';
+var state = loadState();
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      var s = JSON.parse(raw);
+      if (s && typeof s === 'object') {
+        if (!Array.isArray(s.campaigns)) s.campaigns = [];
+        return s;
+      }
+    }
+  } catch (e) {}
+  return { profile: null, campaigns: [] };
+}
+function saveState() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function uid() { return 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+/* ================= カプセルちゃん（案内キャラ） ================= */
+function capsuleChan(expr) {
+  var face = '';
+  var eyesOpen = '<circle cx="38" cy="56" r="3.4" fill="#3a2e22"/><circle cx="62" cy="56" r="3.4" fill="#3a2e22"/>';
+  var eyesHappy = '<path d="M33 57 Q38 51 43 57" stroke="#3a2e22" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M57 57 Q62 51 67 57" stroke="#3a2e22" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  var eyesStar = '<text x="38" y="62" font-size="15" text-anchor="middle">★</text><text x="62" y="62" font-size="15" text-anchor="middle">★</text>';
+  var mouthSmile = '<path d="M43 66 Q50 72 57 66" stroke="#3a2e22" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  var mouthOpen = '<ellipse cx="50" cy="68" rx="5" ry="6" fill="#c0392b"/>';
+  var mouthThink = '<circle cx="55" cy="69" r="2.6" fill="#3a2e22"/>';
+  var extra = '';
+  if (expr === 'happy') { face = eyesHappy + mouthOpen; }
+  else if (expr === 'star') { face = eyesStar + mouthOpen; extra = '<text x="14" y="24" font-size="14">✨</text><text x="76" y="20" font-size="12">✨</text>'; }
+  else if (expr === 'think') { face = eyesOpen + mouthThink; extra = '<text x="76" y="26" font-size="15">？</text>'; }
+  else if (expr === 'cheer') { face = eyesHappy + mouthSmile; extra = '<path d="M10 44 L2 34" stroke="#ff8a3d" stroke-width="4" stroke-linecap="round"/><path d="M90 44 L98 34" stroke="#ff8a3d" stroke-width="4" stroke-linecap="round"/>'; }
+  else { face = eyesOpen + mouthSmile; }
+  return '<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true">'
+    + '<g transform="rotate(-14 50 50)">'
+    + '<path d="M25 50 a25 25 0 0 1 50 0 Z" fill="#ff5a76"/>'
+    + '<path d="M25 50 a25 25 0 0 0 50 0 Z" fill="#fff3f6"/>'
+    + '<rect x="25" y="47" width="50" height="6" fill="#ffd54f"/>'
+    + '<ellipse cx="50" cy="50" rx="25" ry="25" fill="none" stroke="#e8b4a0" stroke-width="1.6"/>'
+    + '</g>'
+    + face + extra
+    + '</svg>';
+}
+function guide(expr, text) {
+  return '<div class="guide"><div class="chara">' + capsuleChan(expr) + '</div>'
+    + '<div class="bubble"><span class="name">カプセルちゃん</span>' + text + '</div></div>';
+}
+
+/* ================= 画面遷移 ================= */
+var app = document.getElementById('app');
+var currentView = 'home';
+function go(view) { currentView = view; render(); window.scrollTo(0, 0); }
+
+function header() {
+  return '<img class="hero-img" src="assets/gacha-icon.webp" alt="カッテニ・オウボ">'
+    + '<h1 class="app-title">カッテニ・オウボ</h1>'
+    + '<p class="app-sub">懸賞の応募を、記録して見守るアプリです</p>';
+}
+function pageHead(title) {
+  return '<div class="page-head"><button class="back-btn" onclick="go(\'home\')">← ホーム</button><h2>' + esc(title) + '</h2></div>';
+}
+
+/* ================= 初回案内（特徴と手動ポイント） ================= */
+function introHtml() {
+  return '<div class="card"><h3>このアプリの特徴</h3>'
+    + '<ul class="feature-list">'
+    + '<li>懸賞の応募を記録して、締切や結果をまとめて見守れます</li>'
+    + '<li>当選したときは、商品の画像・詳しい内容・商品ページへのリンクと一緒に「当選のお知らせ」で分かります</li>'
+    + '<li>ハズレた懸賞は、一覧から自動で消えます。残るのは結果待ちと当選だけです</li>'
+    + '<li>登録した情報は、このスマホの中だけに保存されます。外に送られることはありません</li>'
+    + '</ul></div>'
+    + '<div class="card"><h3>手動でやるポイント</h3>'
+    + '<ul class="manual-list">'
+    + '<li>「手動で応募」のページにある懸賞は、ご自身で応募ページを開いて応募してください。入力に使う自分の情報は、そのページに一緒に表示されます</li>'
+    + '<li>応募が終わったら「応募済みにする」ボタンを押してください。記録に残ります</li>'
+    + '<li>結果が分かったら「応募の記録」から、当選かハズレかを教えてください。ハズレは一覧から消えます</li>'
+    + '</ul></div>';
+}
+
+/* ================= 初回登録フォーム ================= */
+function profileFormHtml(p, isFirst) {
+  p = p || {};
+  function val(k) { return esc(p[k] || ''); }
+  return '<form id="profileForm">'
+    + '<label>お名前（氏名）*</label><input name="name" required value="' + val('name') + '" autocomplete="name" placeholder="例：山田 花子">'
+    + '<label>ふりがな</label><input name="furigana" value="' + val('furigana') + '" placeholder="例：やまだ はなこ">'
+    + '<label>メールアドレス*</label><input name="email" type="email" required value="' + val('email') + '" autocomplete="email" placeholder="例：hanako@example.jp">'
+    + '<label>電話番号*</label><input name="phone" type="tel" required value="' + val('phone') + '" autocomplete="tel" placeholder="例：090-0000-0000">'
+    + '<label>郵便番号</label><input name="postal" value="' + val('postal') + '" autocomplete="postal-code" placeholder="例：100-0001">'
+    + '<label>住所</label><input name="address" value="' + val('address') + '" autocomplete="street-address" placeholder="都道府県から番地・建物名まで">'
+    + '<label>生年月日</label><input name="birth" type="date" value="' + val('birth') + '">'
+    + '<label>性別</label><select name="gender">'
+    + '<option value=""' + (p.gender ? '' : ' selected') + '>選ばない</option>'
+    + '<option value="女性"' + (p.gender === '女性' ? ' selected' : '') + '>女性</option>'
+    + '<option value="男性"' + (p.gender === '男性' ? ' selected' : '') + '>男性</option>'
+    + '<option value="その他"' + (p.gender === 'その他' ? ' selected' : '') + '>その他</option>'
+    + '</select>'
+    + '<p class="form-note">※ 入力した情報は、このスマホの中だけに保存されます。応募の入力に使うためのものです。</p>'
+    + '<button class="btn big-submit" type="submit">' + (isFirst ? '登録してはじめる' : '保存する') + '</button>'
+    + '</form>';
+}
+function bindProfileForm(isFirst) {
+  var f = document.getElementById('profileForm');
+  if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(f);
+    var p = {};
+    ['name', 'furigana', 'email', 'phone', 'postal', 'address', 'birth', 'gender'].forEach(function (k) {
+      p[k] = String(fd.get(k) || '').trim();
+    });
+    if (!p.name || !p.email || !p.phone) { alert('お名前・メールアドレス・電話番号は必須です'); return; }
+    state.profile = p;
+    saveState();
+    go('home');
+  });
+}
+
+function viewWelcome() {
+  return header()
+    + guide('happy', 'はじめまして！カプセルちゃんだよ。このアプリは、懸賞の応募を記録して、当選まで見守るお手伝いをするよ。まずは自分の情報を登録してね。登録が終わると、この情報はアイコンの中に隠れて、普段は見えなくなるよ。')
+    + introHtml()
+    + '<div class="card"><h3>あなたの情報の登録</h3>' + profileFormHtml(null, true) + '</div>'
+    + '<p class="footer-note">カッテニ・オウボ</p>';
+}
+
+/* ================= ホーム ================= */
+function viewHome() {
+  var winCount = state.campaigns.filter(function (c) { return c.status === 'won'; }).length;
+  var todoCount = state.campaigns.filter(function (c) { return c.status === 'todo'; }).length;
+  var items = [
+    ['list', 'c-list', '🎁', '懸賞リスト', 0],
+    ['manual', 'c-manual', '✋', '手動で応募', todoCount],
+    ['wins', 'c-win', '🏆', '当選のお知らせ', winCount],
+    ['records', 'c-record', '📒', '応募の記録', 0],
+    ['guide', 'c-guide', '📖', '使い方・案内', 0],
+    ['profile', 'c-profile', '👤', '個人情報', 0],
+    ['install', 'c-install', '📱', 'ホーム画面に追加', 0]
+  ];
+  var html = header()
+    + guide('smile', 'おかえりなさい！気になるページのアイコンを押してね。新しい懸賞は「懸賞リスト」から、自分で応募する分は「手動で応募」にあるよ。');
+  html += '<div class="icon-grid">';
+  items.forEach(function (it) {
+    html += '<button class="icon-btn ' + it[1] + '" onclick="go(\'' + it[0] + '\')">'
+      + (it[4] ? '<span class="badge">' + it[4] + '</span>' : '')
+      + '<span class="emoji">' + it[2] + '</span><span>' + it[3] + '</span></button>';
+  });
+  html += '</div><p class="footer-note">カッテニ・オウボ</p>';
+  return html;
+}
+
+/* ================= 懸賞リスト ================= */
+function deadlineInfo(c) {
+  if (!c.deadline) return '';
+  var d = new Date(c.deadline + 'T23:59:59');
+  var days = Math.ceil((d.getTime() - Date.now()) / 86400000);
+  var txt = '締切：' + esc(c.deadline);
+  if (days < 0) txt += '（終了）';
+  else if (days <= 3) txt += '（あと' + days + '日）';
+  return '<div class="meta' + (days >= 0 && days <= 3 ? ' deadline-soon' : '') + '">' + txt + '</div>';
+}
+function campaignCard(c, opts) {
+  opts = opts || {};
+  var html = '<div class="camp"><div class="prize">' + esc(c.prize || '（賞品名なし）') + '</div>';
+  if (c.organizer) html += '<div class="meta">主催：' + esc(c.organizer) + '</div>';
+  html += deadlineInfo(c);
+  if (c.image) html += '<img class="prize-img" src="' + esc(c.image) + '" alt="">';
+  if (c.detail) html += '<p class="detail">' + esc(c.detail) + '</p>';
+  if (c.url) html += '<p><a class="prize-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">応募・商品ページを開く</a></p>';
+  html += '<div class="btn-row">';
+  if (opts.apply) html += '<button class="btn blue" onclick="markApplied(\'' + c.id + '\')">応募済みにする</button>';
+  if (opts.result) {
+    html += '<button class="btn win" onclick="markWon(\'' + c.id + '\')">当選した</button>';
+    html += '<button class="btn lose" onclick="markLost(\'' + c.id + '\')">ハズレた</button>';
+  }
+  if (opts.edit) html += '<button class="btn sub" onclick="editCampaign(\'' + c.id + '\')">編集</button>';
+  html += '</div></div>';
+  return html;
+}
+function campaignFormHtml(c) {
+  c = c || {};
+  function val(k) { return esc(c[k] || ''); }
+  return '<form id="campaignForm">'
+    + '<input type="hidden" name="id" value="' + val('id') + '">'
+    + '<label>賞品名*</label><input name="prize" required value="' + val('prize') + '" placeholder="例：〇〇ギフトセット">'
+    + '<label>主催者</label><input name="organizer" value="' + val('organizer') + '" placeholder="例：〇〇株式会社">'
+    + '<label>締切日</label><input name="deadline" type="date" value="' + val('deadline') + '">'
+    + '<label>応募・商品ページのURL</label><input name="url" type="url" value="' + val('url') + '" placeholder="https://...">'
+    + '<label>商品画像のURL</label><input name="image" type="url" value="' + val('image') + '" placeholder="https://...">'
+    + '<label>詳細・メモ</label><textarea name="detail" placeholder="賞品の内容、応募条件など">' + val('detail') + '</textarea>'
+    + '<label>応募の種類</label><select name="kind">'
+    + '<option value="auto"' + (c.kind === 'manual' ? '' : ' selected') + '>おまかせ（記録のみ）</option>'
+    + '<option value="manual"' + (c.kind === 'manual' ? ' selected' : '') + '>手動で応募する</option>'
+    + '</select>'
+    + '<label>応募コメントの下書き（手動応募用）</label><textarea name="comment" placeholder="応募のときに使う感想・コメントの下書き">' + val('comment') + '</textarea>'
+    + '<button class="btn big-submit" type="submit">' + (c.id ? '保存する' : '追加する') + '</button>'
+    + '</form>';
+}
+function bindCampaignForm(backView) {
+  var f = document.getElementById('campaignForm');
+  if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(f);
+    var id = String(fd.get('id') || '');
+    var data = {};
+    ['prize', 'organizer', 'deadline', 'url', 'image', 'detail', 'kind', 'comment'].forEach(function (k) {
+      data[k] = String(fd.get(k) || '').trim();
+    });
+    if (!data.prize) { alert('賞品名は必須です'); return; }
+    if (id) {
+      state.campaigns.forEach(function (c) { if (c.id === id) { Object.assign(c, data); } });
+    } else {
+      data.id = uid();
+      data.status = 'todo';
+      data.createdAt = new Date().toISOString();
+      state.campaigns.unshift(data);
+    }
+    saveState();
+    go(backView || 'list');
+  });
+}
+var editingId = null;
+function editCampaign(id) { editingId = id; go('edit'); }
+
+function viewList() {
+  var list = state.campaigns.filter(function (c) { return c.status !== 'won'; });
+  var html = pageHead('懸賞リスト')
+    + guide('cheer', '今ねらえる懸賞の一覧だよ。新しい懸賞は下のフォームから追加してね。応募が終わったものは「応募の記録」に移るよ。ハズレたものは、この一覧からは消えるよ。');
+  if (!list.length) html += '<div class="empty">まだ懸賞が登録されていません。<br>下のフォームから追加してください。</div>';
+  list.forEach(function (c) {
+    html += campaignCard(c, { apply: c.status === 'todo', edit: true });
+  });
+  html += '<div class="card"><h3>懸賞を追加する</h3>' + campaignFormHtml(null) + '</div>';
+  return html;
+}
+function viewEdit() {
+  var c = state.campaigns.filter(function (x) { return x.id === editingId; })[0];
+  if (!c) return pageHead('編集') + '<div class="empty">対象が見つかりませんでした。</div>';
+  return pageHead('懸賞を編集') + '<div class="card">' + campaignFormHtml(c) + '</div>';
+}
+
+/* ================= 手動で応募 ================= */
+function viewManual() {
+  var p = state.profile || {};
+  var list = state.campaigns.filter(function (c) { return c.kind === 'manual' && c.status === 'todo'; });
+  var html = pageHead('手動で応募')
+    + guide('think', 'このページの懸賞は、あなた自身で応募するものだよ。応募ページを開いて、下に表示される自分の情報を見ながら入力してね。終わったら「応募済みにする」を押してね。');
+  html += '<div class="card"><h3>入力に使う自分の情報</h3><dl class="profile-dl">'
+    + '<dt>お名前</dt><dd>' + esc(p.name || '') + (p.furigana ? '（' + esc(p.furigana) + '）' : '') + '</dd>'
+    + '<dt>メールアドレス</dt><dd>' + esc(p.email || '') + '</dd>'
+    + '<dt>電話番号</dt><dd>' + esc(p.phone || '') + '</dd>'
+    + '<dt>郵便番号</dt><dd>' + esc(p.postal || '') + '</dd>'
+    + '<dt>住所</dt><dd>' + esc(p.address || '') + '</dd>'
+    + '<dt>生年月日</dt><dd>' + esc(p.birth || '') + '</dd>'
+    + '</dl></div>';
+  if (!list.length) html += '<div class="empty">手動で応募する懸賞は、今はありません。</div>';
+  list.forEach(function (c) {
+    var card = campaignCard(c, { apply: true });
+    if (c.comment) card = card.replace('</div></div>', '<p class="detail">コメント下書き：' + esc(c.comment) + '</p></div></div>');
+    html += card;
+  });
+  return html;
+}
+
+/* ================= 当選のお知らせ ================= */
+function viewWins() {
+  var list = state.campaigns.filter(function (c) { return c.status === 'won'; });
+  var html = pageHead('当選のお知らせ')
+    + guide('star', '当選おめでとう！当選した商品はここに届くよ。商品の画像と詳しい内容、商品ページへのリンクを付けてお知らせするね。');
+  if (!list.length) html += '<div class="empty">まだ当選のお知らせはありません。<br>当選したら、ここに表示されます。</div>';
+  list.forEach(function (c) {
+    html += '<div class="camp"><div class="win-banner">🎉 当選しました！</div>'
+      + '<div class="prize">' + esc(c.prize || '') + '</div>'
+      + (c.organizer ? '<div class="meta">主催：' + esc(c.organizer) + '</div>' : '')
+      + (c.image ? '<img class="prize-img" src="' + esc(c.image) + '" alt="">' : '')
+      + (c.detail ? '<p class="detail">' + esc(c.detail) + '</p>' : '')
+      + (c.url ? '<p><a class="prize-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">商品ページを見る</a></p>' : '')
+      + '</div>';
+  });
+  return html;
+}
+
+/* ================= 応募の記録 ================= */
+function viewRecords() {
+  var list = state.campaigns.filter(function (c) { return c.status === 'applied' || c.status === 'won'; });
+  var html = pageHead('応募の記録')
+    + guide('smile', '応募が終わった懸賞の記録だよ。結果が分かったら「当選した」か「ハズレた」を押してね。ハズレたものは、この一覧から消えるよ。');
+  if (!list.length) html += '<div class="empty">まだ応募の記録がありません。</div>';
+  list.forEach(function (c) {
+    if (c.status === 'won') {
+      html += '<div class="camp"><div class="prize">🏆 ' + esc(c.prize || '') + '</div><div class="meta">当選</div></div>';
+    } else {
+      html += campaignCard(c, { result: true });
+    }
+  });
+  return html;
+}
+
+/* ================= 使い方・案内 ================= */
+function viewGuide() {
+  var html = pageHead('使い方・案内')
+    + guide('happy', 'このアプリの使い方を説明するね。分からないことがあったら、ここを見てね。')
+    + introHtml()
+    + '<div class="card"><h3>画面の説明</h3><ul class="feature-list">'
+    + '<li><strong>懸賞リスト</strong>：今ねらえる懸賞の一覧。新しい懸賞の追加もここから</li>'
+    + '<li><strong>手動で応募</strong>：自分で応募する懸賞と、入力に使う自分の情報</li>'
+    + '<li><strong>当選のお知らせ</strong>：当選した商品が、画像・詳細・リンクつきで届きます</li>'
+    + '<li><strong>応募の記録</strong>：応募済みの懸賞。結果（当選・ハズレ）の記録もここから</li>'
+    + '<li><strong>個人情報</strong>：登録した自分の情報の確認と直し</li>'
+    + '<li><strong>ホーム画面に追加</strong>：このアプリをスマホのホーム画面に置く手順</li>'
+    + '</ul></div>'
+    + '<div class="card"><h3>データについて</h3><p>登録した情報や記録は、このスマホの中だけに保存されます。スマホを換えたときは引き継がれませんので、ご注意ください。</p></div>';
+  return html;
+}
+
+/* ================= 個人情報 ================= */
+function viewProfile() {
+  return pageHead('個人情報')
+    + guide('smile', '登録した自分の情報だよ。普段はこのアイコンの中に隠れているよ。直したいところがあったら、下のフォームで直してね。')
+    + '<div class="card"><h3>登録情報の確認・変更</h3>' + profileFormHtml(state.profile, false) + '</div>';
+}
+
+/* ================= ホーム画面に追加 ================= */
+function shareMarkSvg() {
+  return '<span class="mark-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-label="共有マーク"><rect x="4" y="9" width="16" height="12" rx="2" fill="none" stroke="#1e88e5" stroke-width="2"/><path d="M12 3 L12 14 M8.5 6.5 L12 3 L15.5 6.5" fill="none" stroke="#1e88e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+}
+function dotsMarkSvg() {
+  return '<span class="mark-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-label="メニューマーク"><circle cx="12" cy="5" r="2.2" fill="#555"/><circle cx="12" cy="12" r="2.2" fill="#555"/><circle cx="12" cy="19" r="2.2" fill="#555"/></svg></span>';
+}
+function viewInstall() {
+  var html = pageHead('ホーム画面に追加')
+    + guide('cheer', 'このアプリをスマホのホーム画面に置くと、普通のアプリみたいにすぐ開けるよ。お使いのスマホに合わせて、下の手順を見てね。ボタンの場所はスマホによって違うから、マークを目印にしてね。')
+    + '<div class="card"><h3>iPhone（Safari）の場合</h3><ol class="steps">'
+    + '<li>このページを Safari で開いた状態で、' + shareMarkSvg() + ' このマーク（共有）をタップします。場所はスマホによって違います</li>'
+    + '<li>出てきたメニューの中から「ホーム画面に追加」をタップします</li>'
+    + '<li>名前を確認して「追加」をタップすると、ホーム画面にアイコンができます</li>'
+    + '</ol></div>'
+    + '<div class="card"><h3>Android（Chrome）の場合</h3><ol class="steps">'
+    + '<li>このページを Chrome で開いた状態で、' + dotsMarkSvg() + ' このマーク（メニュー）をタップします。場所はスマホによって違います</li>'
+    + '<li>出てきたメニューの中から「アプリをインストール」または「ホーム画面に追加」をタップします</li>'
+    + '<li>確認が出たら「インストール」または「追加」をタップすると、ホーム画面にアイコンができます</li>'
+    + '</ol></div>';
+  return html;
+}
+
+/* ================= 状態変更 ================= */
+function markApplied(id) {
+  state.campaigns.forEach(function (c) {
+    if (c.id === id) { c.status = 'applied'; c.appliedAt = new Date().toISOString(); }
+  });
+  saveState(); render();
+}
+function markWon(id) {
+  state.campaigns.forEach(function (c) {
+    if (c.id === id) { c.status = 'won'; c.wonAt = new Date().toISOString(); }
+  });
+  saveState(); go('wins');
+}
+function markLost(id) {
+  if (!confirm('この懸賞を「ハズレた」にしますか？\nハズレた懸賞は一覧から消えます。')) return;
+  state.campaigns = state.campaigns.filter(function (c) { return c.id !== id; });
+  saveState(); render();
+}
+
+/* ================= 描画 ================= */
+function render() {
+  if (!state.profile) { app.innerHTML = viewWelcome(); bindProfileForm(true); return; }
+  var html = '';
+  switch (currentView) {
+    case 'list': html = viewList(); break;
+    case 'manual': html = viewManual(); break;
+    case 'wins': html = viewWins(); break;
+    case 'records': html = viewRecords(); break;
+    case 'guide': html = viewGuide(); break;
+    case 'profile': html = viewProfile(); break;
+    case 'install': html = viewInstall(); break;
+    case 'edit': html = viewEdit(); break;
+    default: html = viewHome(); break;
+  }
+  app.innerHTML = html;
+  if (currentView === 'list') bindCampaignForm('list');
+  if (currentView === 'edit') bindCampaignForm('list');
+  if (currentView === 'profile') bindProfileForm(false);
+}
+render();
+
+/* ================= Service Worker ================= */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
